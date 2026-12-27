@@ -1,1 +1,1015 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P5 デルタ通し練習｜絶オメガ</title>
+<meta name="description" content="絶オメガ P5 デュナミス：デルタの線処理・ロケパン・アーム／バッシュ誘導・ハロワ散開を、パーティ全員のデバフを見ながら練習するページです。個人制作・非公式。">
+<style>
+  :root{
+    --bg:#0c1020; --panel:#151a2e; --panel2:#1e2540; --text:#f5f7ff; --muted:#aeb8d7;
+    --ok:#5be37d; --ng:#ff6969; --warn:#ffd166; --line:#344061;
+    --far:#5aa9ff; --near:#5be37d; --me:#56d7ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(180deg,#090d18,#12182b);color:var(--text);min-height:100vh}
+  header{padding:16px 20px;border-bottom:1px solid var(--line);background:rgba(12,16,32,.92);position:sticky;top:0;z-index:5}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;line-height:1.5}
+  .headerLinks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 0}
+  .minorLink{display:inline-flex;align-items:center;color:var(--muted);padding:2px;font-size:12px;text-decoration:none}
+  .minorLink:hover{color:#dbe4ff;text-decoration:underline}
+  main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:14px}
+  .card{background:rgba(21,26,46,.96);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .ctl{display:inline-flex;align-items:center;gap:6px}
+  label,.lbl{font-size:13px;color:var(--muted)}
+  select{width:auto;max-width:100%}
+  select,button{border-radius:10px;border:1px solid #445174;background:#0f1426;color:var(--text);padding:9px 10px;font-size:14px;font-family:inherit}
+  button{cursor:pointer;background:#253053;font-weight:700}
+  button:hover{filter:brightness(1.12)}
+  button:disabled{cursor:default;filter:none}
+  .primary{background:#3457d5;border-color:#5572e8}
+  .ghost{background:#141a30}
+  .strategySelect{font-weight:800;border-color:#8fb1ff;box-shadow:0 0 0 3px rgba(111,149,255,.14)}
+  .checkChip{display:inline-flex;align-items:center;gap:6px;background:#11172b;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:13px;color:var(--muted);cursor:pointer}
 
+  /* layout: party on the left, arena on the right */
+  .playArea{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:start}
+  @media(max-width:520px){.playArea{grid-template-columns:118px minmax(0,1fr);gap:8px} main{padding:10px} .card{padding:10px}}
+
+  .partyList{display:grid;gap:5px;background:rgba(7,10,20,.55);border:1px solid rgba(185,197,255,.28);border-radius:12px;padding:6px;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+  .partyHead{font-size:11px;color:var(--muted);font-weight:800;text-align:center;padding:2px 0 1px}
+  .partyRow{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:4px;border-radius:10px;padding:4px 5px;cursor:pointer;user-select:none;border:1px solid transparent;background:rgba(255,255,255,.03);min-height:40px}
+  .partyRow:hover{background:rgba(255,255,255,.07)}
+  .partyRow.meSelected{outline:3px solid var(--me);background:rgba(86,215,255,.10);box-shadow:0 0 0 2px rgba(86,215,255,.20) inset,0 0 16px rgba(86,215,255,.22)}
+  .partyRole{font-weight:900;font-size:13px;letter-spacing:.02em;line-height:1.1;display:flex;flex-direction:column;gap:2px}
+  .roleName{display:inline-block;width:max-content;padding:1px 8px;border-radius:999px}
+  .roleName.tank{background:rgba(90,140,255,.22);box-shadow:inset 0 0 0 1px rgba(120,160,255,.35)}
+  .roleName.healer{background:rgba(80,200,120,.2);box-shadow:inset 0 0 0 1px rgba(100,220,140,.35)}
+  .roleName.dps{background:rgba(255,95,95,.2);box-shadow:inset 0 0 0 1px rgba(255,120,120,.35)}
+  .partyTag{font-size:10px;font-weight:900;border-radius:6px;padding:1px 4px;width:max-content;visibility:hidden}
+  .partyTag.show{visibility:visible}
+  .partyTag.far{background:rgba(90,169,255,.2);color:#dcebff;border:1px solid rgba(90,169,255,.85)}
+  .partyTag.near{background:rgba(91,227,125,.18);color:#dcffe6;border:1px solid rgba(91,227,125,.85)}
+  .debuffIcon{width:34px;height:41px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  .bugWrap{display:flex;gap:1px;align-items:center;justify-content:flex-start}
+  .bugWrap .debuffIcon{width:26px;height:32px}
+  .bugIcon{width:25px;height:31px;flex:0 0 auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  @media(max-width:520px){.bugWrap .debuffIcon,.bugIcon{width:19px;height:24px}.debuffIcon{width:28px;height:34px}.partyRole{font-size:12px}.partyRow{padding:3px 4px}}
+
+  .partyCol{position:sticky;top:var(--stickyTop,12px);align-self:start;z-index:2}
+  .partyCheck{margin-top:8px;width:100%;justify-content:center;border-radius:10px;padding:6px 4px;font-size:12px}
+  .scoreMini{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6;background:#0e1428;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+  .scoreMini b{color:var(--text);font-size:14px}
+
+  .arenaCol{display:grid;gap:8px;min-width:0}
+  .practiceMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cbd7ff;font-size:13px}
+  .pips{display:flex;gap:5px}
+  .pip{cursor:pointer;padding:0;font-family:inherit;width:26px;height:26px;border-radius:8px;border:1px solid #445174;background:#0f1426;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#9fb0d0}
+  .pip:hover{border-color:#8aa4ff;color:#fff}
+  .pip.now{border-color:#8aa4ff;color:#fff;box-shadow:0 0 0 2px rgba(111,149,255,.25)}
+  .pip.ok{background:rgba(91,227,125,.2);border-color:var(--ok);color:#dfffe7}
+  .pip.ng{background:rgba(255,105,105,.2);border-color:var(--ng);color:#ffe0e0}
+  .practiceBar{height:12px;border-radius:999px;background:#18203a;overflow:hidden;border:1px solid #33426a}
+  .practiceFill{height:100%;background:linear-gradient(90deg,#6bdcff,#77f2a3);width:100%;transform-origin:left}
+  .arenaWrap{position:relative;aspect-ratio:1/1;width:100%}
+  .arenaWrap svg{width:100%;height:100%;display:block;border-radius:14px;background:#080b14;cursor:crosshair}
+  .centerOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4}
+  .centerBox{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .startBtn{pointer-events:auto;min-width:160px;min-height:54px;border-radius:999px;border:2px solid #8aa4ff;background:rgba(7,10,20,.88);box-shadow:0 0 0 3px rgba(111,149,255,.16),0 0 18px rgba(107,220,255,.20);font-size:18px}
+  .finishBtns{display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+  .finishBtns .startBtn{min-width:220px}
+  .finishBtns .brightBtn{background:linear-gradient(180deg,#5b8cff,#3457d5);border-color:#b8ccff;color:#fff;box-shadow:0 0 0 3px rgba(111,149,255,.25),0 0 22px rgba(107,220,255,.45)}
+  .countdown{font-size:76px;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(107,220,255,.55),0 0 32px rgba(107,220,255,.28)}
+  .hidden{display:none !important}
+  .setLabel{position:absolute;top:10px;right:14px;z-index:3;font-size:clamp(20px,4.6vw,34px);font-weight:900;color:#fff;letter-spacing:.02em;text-shadow:0 0 14px rgba(107,220,255,.45),0 2px 0 rgba(0,0,0,.6);pointer-events:none}
+  .flash{position:absolute;left:0;right:0;top:6%;display:flex;align-items:flex-start;justify-content:center;z-index:5;pointer-events:none;opacity:0;transition:opacity .12s}
+  .flash.show{opacity:1}
+  .flash span{font-size:clamp(18px,4.2vw,28px);font-weight:900;padding:5px 16px;border-radius:12px;background:rgba(7,10,20,.82);border:3px solid currentColor;text-shadow:0 0 16px currentColor}
+  .flash.ok span{color:var(--ok)}
+  .flash.ng span{color:var(--ng)}
+  .pausedBadge{position:absolute;left:14px;top:12px;z-index:3;font-size:15px;font-weight:900;color:var(--warn);background:rgba(7,10,20,.85);border:1px solid var(--warn);border-radius:10px;padding:4px 10px;pointer-events:none}
+
+  .question{font-size:16px;font-weight:800;text-align:center;min-height:1.5em}
+  .feedback{font-size:13.5px;line-height:1.75;background:#0e1428;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:64px}
+  .feedback .ok{color:var(--ok);font-weight:900}
+  .feedback .ng{color:var(--ng);font-weight:900}
+  .feedback .em{color:var(--warn);font-weight:800}
+  .feedback .result{font-size:24px;font-weight:900;color:#fff}
+  .navRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  @media(max-width:620px){.navRow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .navRow button:disabled{opacity:.45}
+  #pauseBtn.paused{background:#3457d5;border-color:#5572e8}
+  .navRow button{min-height:40px}
+  .keys{font-size:11.5px;color:var(--muted);text-align:center}
+  details.rule summary{cursor:pointer;font-weight:800;font-size:14px}
+  .footnote{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
+  .footnote b{color:var(--text)}
+  .footnote .em{color:var(--warn);font-weight:800}
+  footer{max-width:980px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:#7d88aa;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>P5 デルタ通し練習</h1>
+  <div class="sub">絶オメガ検証戦 / 線の色・ロケパンの色・ハロワを見ながら、6か所の立ち位置を順に判断する練習用ページです。</div>
+  <div class="headerLinks">
+    <a class="minorLink" href="https://pilsnerdrinker.github.io/raidshelf/" target="_blank" rel="noopener noreferrer">他の練習ページ：raidshelf</a>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="controls">
+      <span class="ctl"><span class="lbl">方式</span>
+        <select id="strategySelect" class="strategySelect" aria-label="方式">
+          <option value="idyll" selected>ハムカツ式（散開のみイディル）</option>
+          <option value="hamkatsu">ハムカツ式</option>
+        </select>
+      </span>
+      <span class="ctl"><span class="lbl">自分ロール</span>
+        <select id="roleSelect" aria-label="自分ロール"></select>
+      </span>
+      <span class="ctl"><span class="lbl">制限時間</span>
+        <select id="limitSelect" aria-label="制限時間">
+          <option value="3">3秒</option>
+          <option value="4">4秒</option>
+          <option value="5" selected>5秒</option>
+          <option value="6">6秒</option>
+          <option value="8">8秒</option>
+          <option value="10">10秒</option>
+          <option value="0">なし</option>
+        </select>
+      </span>
+      <label class="checkChip" title="オン：虫オメガを常にA（北）に置く"><input type="checkbox" id="bugAChk" checked> 虫をA（北）に固定</label>
+      <label class="checkChip" title="オン：虫・目・Fの方角（東西南北）をランダムに（虫A固定のときは無効）"><input type="checkbox" id="rotChk" checked> 向きランダム</label>
+      <label class="checkChip" title="オン：6か所目のあと3カウントで次の問題へ／オフ：6か所目のあと停止"><input type="checkbox" id="continuous" checked> 連続モード</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="playArea">
+      <div class="partyCol">
+        <div class="partyList" id="partyList"></div>
+        <div class="scoreMini" id="scoreMini"></div>
+      </div>
+      <div class="arenaCol">
+        <div class="practiceMeta">
+          <div class="pips" id="pips"></div>
+          <div id="metaText">未開始</div>
+        </div>
+        <div class="practiceBar"><div class="practiceFill" id="timerFill"></div></div>
+        <div class="arenaWrap">
+          <svg id="arena" viewBox="0 0 600 600" aria-label="arena"></svg>
+          <div class="setLabel" id="setLabel"></div>
+          <div class="pausedBadge hidden" id="pausedBadge">一時停止中</div>
+          <div class="flash" id="flash"><span></span></div>
+          <div class="centerOverlay" id="overlay">
+            <div class="centerBox">
+              <div class="countdown hidden" id="countdown">3</div>
+              <button class="startBtn" id="startBtn" type="button">スタート</button>
+              <div class="finishBtns hidden" id="finishBtns">
+                <button class="startBtn" id="retryBtn" type="button">同じ問題をもう一回</button>
+                <button class="startBtn brightBtn" id="nextProblemBtn" type="button">次の問題</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="navRow" id="navRow">
+          <button class="ghost" id="pauseBtn" type="button" disabled>一時停止</button>
+          <button class="ghost" id="restartBtn" type="button" disabled>同じ問題を最初から</button>
+          <button class="ghost" id="prevBtn" type="button" disabled>前の問題</button>
+          <button class="primary" id="nextBtn" type="button" disabled>次へ</button>
+          <button class="ghost" id="newBtn" type="button">新しい問題</button>
+        </div>
+        <div class="question" id="question"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="keys">マップの立ち位置をクリックして回答（キー操作：Enter 次へ / Space 一時停止）</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details class="rule" open>
+      <summary>処理のおさらい（ハムカツ式／散開のみイディルも選べる）</summary>
+      <div class="footnote">
+        ・<b>向き</b>：虫オメガ＝西、ファイナルオメガ＝東、目玉＝北として考える目玉は東西南北のどこかに出て、目玉側から見て左が虫、右がファイナル（「虫をA（北）に固定」がオンのときは、虫オメガがA、目玉がB、ファイナルがC）。<br>
+        ・<b>線</b>：青線（ファー）は虫オメガ側（②は虫の手くらい、①は数字マーカーのフチのライン）、ニア線はファイナルオメガ側の数字マーカーのフチのライン辺りに並ぶ。西から ②ファー外／①ファー内／❷ニア内／❶ニア外。場所は早い者勝ち。<br>
+        ・<b>ロケパン調整</b>：色がかぶったら内ペア（①・❷）が上下を入れ替えて調整。同時にファー外（②）が幅を保ったまま①と同じ高さまでスライドし、ファー線2本を重ねる。ニアは調整だけ。<br>        ・<b>ロケパン重ね</b>：ファーは内側（①）が外側（②）の立ち位置に重ねに行く（①の線はAoEを重ねる直前に切る）。ニアは外側（❶）が内側（❷）に重ねに行く。<br>
+        ・<b>アーム／バッシュ</b>：外周のアーム6本を、②（虫側2本）・❷（まん中2本）・❶（F側2本）の6人が誘導。アームは時計回りか反時計回りに回るので、レーザーがフィールドの外へ回るよう、回る向きと逆側の隣に立つ。アームから外周の目盛りで最低2個分はあける（回転エフェクトと外周が交わるところが目安。②はこの移動で線を切る）。①の2人は中央のオメガMの左右に分かれてバッシュ誘導。<br>
+        ・<b>バッシュ後・検知・頭割り（パイルピッチ）</b>：パイルピッチは中央のオメガMに一番近い人に飛ぶ頭割り（デバフやマーカーはなし）。バッシュを受けた人はファイナル側に行き、頭割りに入らない。バッシュを受けなかった青3人（検知持ちを含む）で、ファイナルの半面焼き（境目は虫とFを結ぶ線）と検知持ちのモニター範囲のあいだで頭割り。検知持ちは3人の外寄りに立ち、モニターはファイナルと逆の半面へ向けて外周の緑線2人だけに当てる（マーカーの中間、数字マーカーの辺と検知の線が平行）。<br>
+        ・<b>ハロワ散開</b>：虫オメガの半面焼きの安置側で散開（焼きの境目は、虫のところは中央線、F側は安置側にずれてななめ）。<br>　ハムカツ：ハロファー＝南西のY字の内側／ハロニア＝中央の少し下（焼きの境目のすぐ安置側）／元ファー＝中央の下と外周／ニア（内）＝境目に沿って虫の足元と反対側の外周／ニア（外）＝F寄りの外周に2人。<br>　イディル：ハロファー＝中心から2本目の同心円／ハロニア＝虫に近いY字から柱1つ分誘導側へ／元ファー＝ハロニア誘導（誘導1はY字の前、誘導2は柱4つ分あける）／元ニア＝ハロファー誘導（虫の対角のY字から3つ隣の柱）／まだ線のあるニア＝焼きの境目に沿って両端。<br>
+        ・<span class="em">アームの誘導位置、ニア（内）2人の左右の分担、頭割り・検知持ちの細かい位置、ニア線2組の高さの差は暫定です。検知の向きは判定していません。</span>
+      </div>
+    </details>
+  </section>
+</main>
+<footer>個人制作・非公式のファンメイド練習ページです。FINAL FANTASY XIV © SQUARE ENIX</footer>
+
+<script>
+/* ============================================================
+ * 方式データ（ここを直せば立ち位置が変わる）
+ * ローカル座標：虫オメガ＝西、ファイナルオメガ＝東、目玉＝北
+ * x:東+ / y:南+ / 半径1＝外周　b:方位(北0°・時計回り) r:中心からの距離
+ * ============================================================ */
+const STRAT = {
+  // ②＝虫の手くらい／①＝数字マーカーのフチのライン／ニアも数字マーカーのフチのライン辺り
+  col: { F2: -0.80, F1: -0.50, N2: 0.40, N1: 0.58 },
+  rowY: { F2: 0.17, F1: 0.36, N2: 0.30, N1: 0.30 },   // 上下の幅（②＝外側の青は短い線なので2人が近い）
+  slotLabel: { F2: '②', F1: '①', N2: '❷', N1: '❶' },
+  slotDesc: { F2: 'ファー外', F1: 'ファー内', N2: 'ニア内', N1: 'ニア外' },
+  // アーム6本（外周）。②＝虫側2本、❷＝まん中2本、❶＝F側2本
+  armB: { F2: { N: 315, S: 225 }, N2: { N: 0, S: 180 }, N1: { N: 45, S: 135 } },   // 目玉側・反対側の東西南北2本＋斜め4本
+  armOff: 13,     // 誘導位置：アームの隣（↻なら反時計側、↺なら時計側）に何度ずらすか
+  armR: 0.90,
+  bashBait: { N: { x: 0, y: -0.20 }, S: { x: 0, y: 0.20 } },   // ①：中央のオメガMの左右に分かれる
+  bashHit: { x: 0.38, y: 0.17 },  // バッシュを受けた人：ファイナル側へ横にずれる（ファイナルの半面焼きは避ける）
+  pile: { x: 0, y: 0.17 },        // 頭割り：ファイナルの半面焼き（境目＝虫とFを結ぶ線）と、検知持ちのモニター範囲のあいだ（F検知が北側の場合。南側なら自動で反転）
+  kenchi: { x: 0, y: 0.27 },      // 検知持ち：頭割りの外側寄り（3人のうちの1人）。モニターはファイナルと逆の半面へ
+  swivel: { y0: 0.28, k: 1.05 },  // 虫の半面焼きの境目：y = 0.28 × (x + 1.05)（虫のところはほぼ中央線、F側ほど安置側にずれてななめ）
+  hello: {                       // 安置＝南として定義（北安置は自動で反転）。「デルタはむかつハロワ散会図」より
+    // ハムカツ式
+    far: { x: -0.67, y: 0.67 },   // ハロワディスタンス（ハロファー）：南西のY字の内側
+    near: { x: 0.01, y: 0.33 },   // ハロワニア：中央の少し下（焼きの境目のすぐ安置側）
+    // イディル式：ハロファーが真ん中、ハロニアが外周（ハムカツと入れ替え）
+    idyll: {                      // イディル散開図より（安置＝南に直したもの）
+      far: { x: 0, y: 0.38 },             // ハロファー：中心から2本目の同心円
+      near: { b: 220, r: .93 },           // ハロニア：虫に近いY字から、誘導する人の方へ柱1つ分
+      idleA: { b: 185, r: .91 },          // ハロニア誘導1（元ファー）：Y字の前（柱1つ分ハロニア寄り）
+      idleB: { b: 165, r: .93 },          // ハロニア誘導2（元ファー）：誘導1から柱4つ分
+      N2: { bug: { x: -0.90, y: 0.14 }, f: { x: 0.73, y: 0.50 } },   // ニア線（まだ切っていない）：境目に沿って両端
+      N1: { N: { b: 152, r: .93 }, S: { b: 148, r: .93 } }         // 元ニア＝ハロファー誘導：虫の対角のY字から3つ隣の柱
+    },
+    idleA: { x: 0, y: 0.78 },     // 元ファー（無職）
+    idleB: { x: -0.11, y: 0.95 },
+    N2: { bug: { x: -0.93, y: 0.08 }, f: { x: 0.75, y: 0.55 } },   // ニア（内）：境目に沿って両端（虫の足元／F側の外周）
+    N1: { N: { x: 0.43, y: 0.84 }, S: { x: 0.46, y: 0.80 } }     // ニア（外）：南東の外周寄りに2人で重なる
+  },
+  tol: 0.14
+};
+
+/* ============================================================
+ * 定義
+ * ============================================================ */
+const ROLES = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+const STEPS = [
+  { id: 'tether', name: '線', q: '線が付いた。どこに並ぶ？' },
+  { id: 'adjust', name: 'ロケパン調整', q: 'ロケパンの色が出た。内側の色調整とファー外のスライド。どこへ？' },
+  { id: 'punch', name: 'ロケパン重ね', q: 'ロケパンを重ねる。どこへ？' },
+  { id: 'arm', name: 'アーム誘導', q: 'アーム／バッシュ誘導。どこへ？' },
+  { id: 'stack', name: '頭割り（パイルピッチ）', q: 'バッシュと検知のあとに頭割り（パイルピッチ）。どこへ？' },
+  { id: 'hello', name: '散開', q: '虫オメガの検知（光っている側が焼かれる）。ハロワ散開はどこ？' }
+];
+const DIRS = ['A', 'B', 'C', 'D'];
+const DIR_ANGLE = { A: -90, B: 0, C: 90, D: 180 };
+const DIR_COLOR = { A: '#ff6b6b', B: '#ffd166', C: '#5aa9ff', D: '#c084fc' };
+const NUMS = [['1', -45, '#ff6b6b'], ['2', 45, '#ffd166'], ['3', 135, '#5aa9ff'], ['4', -135, '#c084fc']];   // 1=北東 2=南東 3=南西 4=北西
+const C = 300, R = 244;
+const roleClass = r => (r === 'MT' || r === 'ST') ? 'tank' : r[0] === 'H' ? 'healer' : 'dps';
+const SLOTS = ['F2N', 'F2S', 'F1N', 'F1S', 'N2N', 'N2S', 'N1N', 'N1S'];
+
+/* ============================================================
+ * 状態
+ * ============================================================ */
+const state = {
+  me: 'MT', limit: 5, continuous: true, showOthers: true,
+  history: [], histIdx: -1,
+  prob: null,            // 問題（固定部分）
+  slotOf: null,          // { MT:'F2N', ... } 実際の並び（自分の選択で入れ替わる）
+  stepIdx: 0, phase: 'idle', results: [], log: [],
+  clickXY: null, paused: false, pausedAt: 0, startedAt: 0, raf: 0, autoTimer: 0,
+  correct: 0, total: 0, streak: 0
+};
+
+/* ============================================================
+ * 乱数生成
+ * ============================================================ */
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function genProblem() {
+  const roles = shuffle(ROLES.slice());
+  const blue = roles.slice(0, 4), green = roles.slice(4);
+  const slotOf = {};
+  shuffle(['F2N', 'F2S', 'F1N', 'F1S']).forEach((s, i) => slotOf[blue[i]] = s);
+  shuffle(['N2N', 'N2S', 'N1N', 'N1S']).forEach((s, i) => slotOf[green[i]] = s);
+  const fist = {};                                     // 各ペア：青1・黄1
+  ['F2', 'F1', 'N2', 'N1'].forEach(k => { const c = Math.random() < .5 ? ['b', 'y'] : ['y', 'b']; fist[k + 'N'] = c[0]; fist[k + 'S'] = c[1]; });
+  const hb = shuffle(blue.slice());
+  const rotOn = document.getElementById('rotChk').checked;
+  return {
+    slotOf, fist,
+    hello: { [hb[0]]: 'near', [hb[1]]: 'far' },
+    rot: document.getElementById('bugAChk').checked ? 90 : (rotOn ? Math.floor(Math.random() * 4) * 90 : 0),
+    mirror: false,                                   // 目玉を北として見ると、左が虫・右がファイナルで固定
+    safe: Math.random() < .5 ? 'S' : 'N',
+    bashRow: Math.random() < .5 ? 'N' : 'S',
+    kenchi: blue[Math.floor(Math.random() * 4)],
+    armSpin: Object.fromEntries(['F2N', 'F2S', 'N2N', 'N2S', 'N1N', 'N1S'].map(a => [a, Math.random() < .5 ? 'cw' : 'ccw'])),     // 検知が付く青線の人
+    finalMon: Math.random() < .5 ? 'N' : 'S'        // ファイナルの検知が当たる側（ローカル北/南）
+  };
+}
+
+/* ============================================================
+ * 座標
+ * ============================================================ */
+const polar = (b, r) => { const t = b * Math.PI / 180; return { x: r * Math.sin(t), y: -r * Math.cos(t) }; };
+const pt = o => o.b !== undefined ? polar(o.b, o.r) : { x: o.x, y: o.y };
+function toWorld(p) {
+  const x = p.x, y = state.prob.mirror ? -p.y : p.y;
+  const t = state.prob.rot * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+function toLocal(w) {
+  const t = -state.prob.rot * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+  const x = w.x * c - w.y * s, y = w.x * s + w.y * c;
+  return { x, y: state.prob.mirror ? -y : y };
+}
+const px = p => { const w = toWorld(p); return [C + w.x * R, C + w.y * R]; };
+
+/* ============================================================
+ * 正解
+ * ============================================================ */
+const colorOf = r => state.slotOf[r][0] === 'F' ? 'far' : 'near';
+const pairOf = r => state.slotOf[r].slice(0, 2);
+const rowOf = r => state.slotOf[r][2];
+const whoAt = s => ROLES.find(r => state.slotOf[r] === s);
+const fistOf = r => state.prob.fist[state.slotOf[r]];
+// ロケパン：色がかぶったら内ペア（①・❷）が上下を入れ替えて調整する
+const MOVER = { F1: 'F2', N2: 'N1' };     // 内ペア → 相手のペア
+function innerSwaps(inner) {             // 内ペアの北の色が相手の北と同じなら上下を入れ替え
+  return state.prob.fist[inner + 'N'] === state.prob.fist[MOVER[inner] + 'N'];
+}
+function row2Of(r) {                     // ロケパン後の上下
+  const k = pairOf(r), rw = rowOf(r);
+  if (MOVER[k] && innerSwaps(k)) return rw === 'N' ? 'S' : 'N';
+  return rw;
+}
+// 検知が見えるタイミング：③アーム誘導の答え合わせ（バッシュと同時）から④まで
+const SI = id => STEPS.findIndex(st => st.id === id);
+const kenchiVisible = () => state.phase === 'finished' || state.stepIdx === SI('stack') || (state.stepIdx === SI('arm') && state.phase === 'answered');
+const worldAngle = (dx, dy) => { const w = toWorld({ x: dx, y: dy }); return Math.atan2(w.y, w.x) * 180 / Math.PI; };
+/* 検知の予兆（P3検知式波動砲の練習ページと同じ見た目）：境目の直線＋出る側に半円状に並ぶ青いディスプレイ */
+function monPattern(x, y, a0, full, sc = 1) {
+  const rad = d => d * Math.PI / 180, k = R / 272;
+  const pxx = Math.cos(rad(a0 + 90)), pyy = Math.sin(rad(a0 + 90));
+  const L = full ? 2 * R : 60 * sc;
+  let g = `<g pointer-events="none"${full ? ' clip-path="url(#arenaClip)"' : ''}>`;
+  { const W = full ? 16 : 7 * sc, dx = Math.cos(rad(a0)) * W, dy = Math.sin(rad(a0)) * W, q = n => n.toFixed(1);
+    g += `<polygon points="${q(x - pxx * L)},${q(y - pyy * L)} ${q(x + pxx * L)},${q(y + pyy * L)} ${q(x + pxx * L + dx)},${q(y + pyy * L + dy)} ${q(x - pxx * L + dx)},${q(y - pyy * L + dy)}" fill="rgba(120,225,255,.32)"/>`; }
+  g += `<line x1="${x - pxx * L}" y1="${y - pyy * L}" x2="${x + pxx * L}" y2="${y + pyy * L}" stroke="rgba(170,240,255,.9)" stroke-width="${full ? 2.5 : 1.8}" filter="url(#glow)"/>`;
+  const rows = full ? [[105, 5, 34, 16], [165, 7, 38, 18]] : [[30, 5, 11, 6], [46, 7, 12, 6]], kk = full ? k : sc;
+  for (const [r, n, w, h] of rows) for (let i = 0; i < n; i++) {
+    const t = a0 - 66 + 132 * i / (n - 1), cx = x + Math.cos(rad(t)) * r * kk, cy = y + Math.sin(rad(t)) * r * kk;
+    g += `<rect x="${-w * kk / 2}" y="${-h * kk / 2}" width="${w * kk}" height="${h * kk}" rx="${2 * kk + .5}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${(t + 90).toFixed(1)})" fill="rgba(90,195,255,.38)"/>`;
+  }
+  return g + '</g>';
+}
+const isIdyll = () => document.getElementById('strategySelect').value === 'idyll';
+const spreadName = () => isIdyll() ? 'イディル' : 'ハムカツ';
+function armPos(k, rw) {                 // アーム誘導位置：レーザーがフィールド外へ回る側の隣
+  const b = STRAT.armB[k][rw], cw = state.prob.armSpin[k + rw] === 'cw';
+  return polar(b + (cw ? -STRAT.armOff : STRAT.armOff), STRAT.armR);
+}
+const bashTarget = () => ROLES.find(r => pairOf(r) === 'F1' && row2Of(r) === state.prob.bashRow);
+function answerOf(r, id) {
+  const k = pairOf(r), ry = (rw, kk = k) => rw === 'N' ? -STRAT.rowY[kk] : STRAT.rowY[kk];
+  if (id === 'tether') return { x: STRAT.col[k], y: ry(rowOf(r)) };
+  if (id === 'adjust') {
+    // 内側（①・❷）が色調整、同時にファー外（②）が幅はそのまま①の高さへスライド（ファー線2本が重なる）
+    if (k === 'F2') return { x: STRAT.col.F1, y: ry(rowOf(r), 'F2') };
+    if (k === 'F1') return { x: STRAT.col.F1, y: ry(row2Of(r), 'F1') };
+    if (k === 'N2') return { x: STRAT.col.N2, y: ry(row2Of(r)) };
+    return { x: STRAT.col.N1, y: ry(rowOf(r)) };                       // ❶：動かない
+  }
+  if (id === 'punch') {
+    // ファー：内側（①）が外側（②）の立ち位置に重ねに行く／ニア：外側（❶）が内側（❷）に重ねに行く
+    if (k === 'F2') return { x: STRAT.col.F1, y: ry(rowOf(r), 'F2') };
+    if (k === 'F1') return { x: STRAT.col.F1 + 0.08, y: ry(row2Of(r), 'F2') };
+    if (k === 'N2') return { x: STRAT.col.N2, y: ry(row2Of(r)) };
+    return { x: STRAT.col.N2 + 0.08, y: ry(rowOf(r), 'N2') };
+  }
+  if (id === 'arm') return k === 'F1' ? STRAT.bashBait[row2Of(r)] : armPos(k, row2Of(r));
+  if (id === 'stack') {
+    if (r === bashTarget()) { const o = STRAT.bashHit; return state.prob.finalMon === 'N' ? { x: o.x, y: o.y } : { x: o.x, y: -o.y }; }
+    if (colorOf(r) === 'far') {
+      let o = r === state.prob.kenchi ? STRAT.kenchi : STRAT.pile;
+      if (r !== state.prob.kenchi) {          // 頭割りの人が重なって見えなくならないよう、左右に少しずらす
+        const mates = ROLES.filter(x => colorOf(x) === 'far' && x !== bashTarget() && x !== state.prob.kenchi);
+        const n = mates.length, i = mates.indexOf(r);
+        o = { x: o.x + (i - (n - 1) / 2) * 0.12, y: o.y };
+      }
+      return state.prob.finalMon === 'N' ? { x: o.x, y: o.y } : { x: o.x, y: -o.y };
+    }
+    return armPos(k, row2Of(r));
+  }
+  if (id === 'hello') {
+    const h = state.prob.hello[r], idy = isIdyll();
+    let o;
+    const H = idy ? STRAT.hello.idyll : STRAT.hello;
+    if (h === 'far') o = H.far;
+    else if (h === 'near') o = H.near;
+    else if (colorOf(r) === 'far') {
+      const idles = ROLES.filter(x => colorOf(x) === 'far' && !state.prob.hello[x]);
+      o = (idles.indexOf(r) === 0) !== !!state.idleFlip ? H.idleA : H.idleB;   // 元ファー2人：誘導1・誘導2はどちらに立ってもOK（自分が選んだ方に合わせる）
+    } else if (k === 'N2') {
+      // ❷はアーム誘導の位置（目玉側／反対側）から時計回りに回る：反対側（南）にいた人が虫側、目玉側（北）にいた人がF側の端へ
+      o = row2Of(r) === 'S' ? H.N2.bug : H.N2.f;
+      if (state.prob.safe === 'N') return { x: o.x, y: -o.y };
+      return { x: o.x, y: o.y };
+    } else o = H[k][row2Of(r)];
+    const q = pt(o);
+    return state.prob.safe === 'N' ? { x: q.x, y: -q.y } : q;
+  }
+}
+function explain(id) {
+  const r = state.me, k = pairOf(r), h = state.prob.hello[r];
+  const lbl = `<b>${STRAT.slotLabel[k]}（${STRAT.slotDesc[k]}・${rowOf(r) === 'N' ? '北' : '南'}側）</b>`;
+  if (id === 'tether') return `${colorOf(r) === 'far' ? '青線は虫オメガ側。外側（②）は虫の手くらい、中央側（①）は数字マーカーのフチのライン辺り' : 'ニア線はファイナルオメガ側、数字マーカーのフチのライン辺り'}。あなたは${lbl}。`;
+  if (id === 'adjust') {
+    if (k === 'F2') return '②（虫の手くらいにいた2人）は幅を保ったまま、①と同じ高さ（数字マーカーのフチのライン）までスライド。ファー線2本が重なる。';
+    if (k === 'N1') return '❶は動かない（色の調整は内ペアの❷がする）。';
+    const sw = innerSwaps(k);
+    return `内ペアなので色を調整：${sw ? '<span class="em">色がかぶったので上下を入れ替え。</span>' : '色はかぶっていないので同じ側のまま。'}`;
+  }
+  if (id === 'punch') {
+    if (k === 'F2') return '②は動かない。①が重ねに来る。';
+    if (k === 'F1') return '①は内側に寄って、②の立ち位置に重ねる。<span class="em">①の線はAoEを重ねる直前に切る。</span>';
+    if (k === 'N2') return '❷は動かない。❶が重ねに来る。';
+    return '❶は❷のところへ重ねに行く。';
+  }
+  if (id === 'arm') {
+    if (k === 'F1') return `①は中央へ。オメガMの左右に分かれてバッシュ誘導（あなたは${row2Of(r) === 'N' ? '北' : '南'}側）。`;
+    const cw = state.prob.armSpin[k + row2Of(r)] === 'cw';
+    const who = k === 'F2' ? '②は虫オメガ側の2本' : k === 'N2' ? '❷はまん中の2本' : '❶はファイナル側の2本';
+    return `${who}を誘導。あなたのアームは<span class="em">${cw ? '時計回り' : '反時計回り'}</span>なので、レーザーがフィールドの外へ回るよう<b>${cw ? '反時計' : '時計'}側の隣</b>に立つ。${k === 'F2' ? '<br><span class="em">②はこの移動で線を切る。</span>' : ''}`;
+  }
+  if (id === 'stack') {
+    const kn = r === state.prob.kenchi;
+    const monSide = state.prob.finalMon === 'N' ? '' : '';
+    if (r === bashTarget()) return '<span class="em">バッシュを受けた</span>のでファイナル側へ。頭割り（パイルピッチ）には入らない。' + (kn ? '<br><span class="em">検知も付いている</span>ので、ファイナル側でモニターを構える（頭割りの安置を狭くしないよう注意）。' : '');
+    if (kn) return '<span class="em">検知持ち</span>：頭割り（3人）に入りつつ、ファイナルの検知が当たらない側の外寄りに立つ。モニターはファイナルと逆の半面へ向け、外周の緑線2人だけに当てる。<br>フィールドマーカーのちょうど中間で、数字マーカーの辺と検知の線が平行になる向き。向きは移動しながら決める。';
+    if (colorOf(r) === 'far') return 'ファイナルの半面焼き（虫とFを結ぶ線の向こう側）と、検知持ちのモニター範囲のあいだで、検知持ちの横に固まって青3人で頭割り（パイルピッチ）。真ん中の線上はファイナルの範囲の境目なので少し外す。パイルピッチは中央のオメガMに一番近い人に飛ぶので、オメガMのそばに固まる。';
+    return 'そのまま待機（検知の向きは気にしなくてOK）。';
+  }
+  if (id === 'hello') {
+    const side = state.prob.safe === 'S' ? '' : '';
+    if (isIdyll()) {
+      if (h === 'far') return 'イディル：ハロファーは真ん中、フィールド中心から2本目の同心円（焼きの境目に沿ってなら多少ずれてもOK）。';
+      if (h === 'near') return 'イディル：ハロニアは虫オメガに近いY字から、誘導する人の方へ柱1つ分寄る。';
+      if (colorOf(r) === 'far') return 'イディル：元ファーはハロニア誘導。誘導1はY字の前（柱1つ分までハロニア側に寄ってOK）、誘導2は誘導1から柱4つ分あける。';
+      return pairOf(r) === 'N2' ? `イディル：まだ線が付いているニアは、アーム誘導の位置から時計回りに回って、焼きの境目に沿った${row2Of(r) === 'S' ? '虫側の端' : 'F側の端'}へ。` : 'イディル：元ニアはハロファー誘導。虫の対角のY字から3つ隣の小さい柱に2人で。';
+    } else {
+      if (h === 'far') return 'ハムカツ：ハロファー（ハロワディスタンス）は虫側のY字の内側。' + side;
+      if (h === 'near') return 'ハムカツ：ハロニアは中央の少し安置側（焼きの境目のすぐ内側）。';
+    }
+    if (colorOf(r) === 'far') return '元ファー（ハロワなし）：中央の下、または外周。';
+    return pairOf(r) === 'N2' ? `ニア（内）：アーム誘導の位置から時計回りに回って、焼きの境目に沿った${row2Of(r) === 'S' ? '虫側の端（虫の足元）' : 'F側の端の外周'}へ。` : 'ニア（外）：F寄りの外周で2人重なる。';
+  }
+}
+
+/* ============================================================
+ * 描画：パーティ
+ * ============================================================ */
+/* ハロニア／ハロファー：P3ハローワールド練習ページと同じデバフアイコン */
+const SHIELD = 'M3 5H37V31L20 45L3 31Z';
+const person = (x, y, sc, fill, stroke = 'none') =>
+  `<g transform="translate(${x} ${y}) scale(${sc})"><circle cx="0" cy="-6.2" r="3.4" fill="${fill}" stroke="${stroke}" stroke-width="1"/><path d="M-5.2 5.5V0.5Q-5.2 -2.4 -2.2 -2.4H2.2Q5.2 -2.4 5.2 0.5V5.5Z" fill="${fill}" stroke="${stroke}" stroke-width="1"/></g>`;
+const outlinedPath = d => `<path d="${d}" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+/* ニア線／ファー線：P3ハローワールド練習ページと同じデバフアイコン */
+function tetherIconSvg(k, r, extra) {
+  const id = 'tw' + k + r;
+  let defs = '', body = '';
+  if (k === 'near') {
+    defs = `<clipPath id="${id}c"><path d="${SHIELD}"/></clipPath>`;
+    body = `<g clip-path="url(#${id}c)"><rect x="0" y="0" width="20" height="48" fill="#3c9e64"/><rect x="20" y="0" width="20" height="48" fill="#cf4a5a"/></g>`
+      + outlinedPath('M4.5 15H15.5M10.5 10L15.5 15L10.5 20M35.5 15H24.5M29.5 10L24.5 15L29.5 20')
+      + person(16.5, 29, 1.05, '#141414') + person(23.5, 29, 1.05, '#141414');
+  } else {
+    defs = `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f86d6"/><stop offset=".65" stop-color="#3a6fbf"/><stop offset="1" stop-color="#2aa39c"/></linearGradient>`;
+    body = outlinedPath('M5.5 15H34.5M10.5 10L5.5 15L10.5 20M29.5 10L34.5 15L29.5 20')
+      + person(10.5, 29, 1.05, '#141414') + person(29.5, 29, 1.05, '#141414');
+  }
+  const name = k === 'near' ? 'ニア線' : 'ファー線';
+  return `<svg class="bugIcon" viewBox="0 0 40 48" overflow="visible" aria-label="${name}"><title>${name}</title><defs>${defs}</defs>
+    ${k === 'near' ? '' : `<path d="${SHIELD}" fill="url(#${id})"/>`}${body}
+    <path d="${SHIELD}" fill="none" stroke="#0a0d1a" stroke-width="2.2" stroke-linejoin="round"/>${extra || ''}</svg>`;
+}
+/* 検知：紫の盾に、紫の円が下に見切れているデザイン */
+function kenchiIconSvg(r) {
+  const id = 'kn' + r;
+  return `<svg class="bugIcon" viewBox="0 0 40 48" aria-label="検知"><title>検知（検知式波動砲）</title>
+    <defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b6ee8"/><stop offset="1" stop-color="#4b2596"/></linearGradient><clipPath id="${id}c"><path d="${SHIELD}"/></clipPath></defs>
+    <path d="${SHIELD}" fill="url(#${id}g)"/>
+    <g clip-path="url(#${id}c)"><circle cx="20" cy="44" r="16" fill="#c79bff" stroke="#fff" stroke-width="2.4"/><circle cx="20" cy="44" r="9" fill="#7d43d6"/></g>
+    <path d="${SHIELD}" fill="none" stroke="#0a0d1a" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+}
+/* ハロニア／ハロファー */
+function helloIconSvg(k) {
+  const name = k === 'near' ? 'ハローワールド：ニア' : 'ハローワールド：ファー';
+  const id = 'hl' + k + Math.random().toString(36).slice(2, 7);
+  let defs, body;
+  if (k === 'near') {      // 上が赤・下が緑。白い左向きの短い直線矢印、黒い人が2人近くに並ぶ
+    defs = `<clipPath id="${id}c"><path d="${SHIELD}"/></clipPath>`;
+    body = `<g clip-path="url(#${id}c)"><rect x="0" y="0" width="40" height="24" fill="#d04a4a"/><rect x="0" y="24" width="40" height="24" fill="#3ca35f"/></g>`
+      + outlinedPath('M27 14H13M18 9L13 14L18 19')
+      + person(16.5, 33, 1.05, '#141414') + person(23.5, 33, 1.05, '#141414');
+  } else {                 // 青。白い左向きの上に湾曲した矢印、黒い人が2人離れている
+    defs = `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f86d6"/><stop offset="1" stop-color="#2f5fae"/></linearGradient>`;
+    body = `<path d="${SHIELD}" fill="url(#${id}g)"/>`
+      + outlinedPath('M31 19Q20 3 10 17M10 11L10 17L16 17')
+      + person(10.5, 33, 1.05, '#141414') + person(29.5, 33, 1.05, '#141414');
+  }
+  return `<svg class="bugIcon" viewBox="0 0 40 48" aria-label="${name}"><title>${name}</title><defs>${defs}</defs>${body}
+    <path d="${SHIELD}" fill="none" stroke="#0a0d1a" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+}
+function debuffIconSvg(r) {
+  if (!state.slotOf || state.phase === 'idle') return `<span class="bugWrap"><svg class="bugIcon" viewBox="0 0 40 48" style="opacity:.35"><path d="${SHIELD}" fill="#2a3150" stroke="#445174" stroke-width="2" stroke-linejoin="round"/><text x="20" y="31" text-anchor="middle" font-size="14" font-weight="900" fill="#7d88aa">?</text></svg></span>`;
+  const showFist = state.stepIdx >= 1 || state.phase === 'finished';
+  const f = fistOf(r);
+  const h = state.prob.hello[r];
+  const kn = state.prob.kenchi === r && kenchiVisible();
+  return `<span class="bugWrap">${tetherIconSvg(colorOf(r), r, '')}${h ? helloIconSvg(h) : ''}${kn ? kenchiIconSvg(r) : ''}</span>`;
+}
+function renderParty() {
+  const el = document.getElementById('partyList');
+  const started = state.slotOf && state.phase !== 'idle';
+  el.innerHTML = '<div class="partyHead">パーティ</div>' + ROLES.map(r => {
+    const c = started ? colorOf(r) : '';
+    const showSlot = started && (state.stepIdx >= 1 || state.phase === 'answered' || state.phase === 'finished');
+    const tag = started ? (showSlot ? STRAT.slotLabel[pairOf(r)] + ' ' : '') + (c === 'far' ? '青線' : '緑線') : '-';
+    return `<div class="partyRow${r === state.me ? ' meSelected' : ''}" data-role="${r}" title="クリックで自分に設定">
+      <div class="partyRole"><span class="roleName ${roleClass(r)}">${r}</span></div>
+      ${debuffIconSvg(r)}
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.partyRow').forEach(row => row.addEventListener('click', () => setMe(row.dataset.role)));
+}
+function renderScore() {
+  const acc = state.total ? Math.round(state.correct / state.total * 100) + '%' : '-';
+  document.getElementById('scoreMini').innerHTML = `正解 <b>${state.correct}</b> / ${state.total}<br>正答率 ${acc}<br>連続 ${state.streak}`;
+}
+function renderPips() {
+  document.getElementById('pips').innerHTML = STEPS.map((s, i) => {
+    const r = state.results[i];
+    const cls = r === true ? 'ok' : r === false ? 'ng' : (state.phase !== 'idle' && i === state.stepIdx ? 'now' : '');
+    return `<button type="button" class="pip ${cls}" data-step="${i}" title="${s.name}から始める">${i + 1}</button>`;
+  }).join('');
+}
+/* 上の1〜6：いつでも押した場所から始める */
+function jumpTo(i) {
+  hideFlash(); clearTimeout(state.autoTimer); cancelAnimationFrame(state.raf);
+  state.paused = false;
+  if (!state.prob || state.phase === 'idle' || state.phase === 'finished') {
+    state.history.push(genProblem()); state.histIdx = state.history.length - 1;
+    state.prob = state.history[state.histIdx];
+    state.slotOf = { ...state.prob.slotOf };
+    state.results = []; state.log = []; state.idleFlip = false;
+  }
+  // 押した場所から先の結果は消す
+  state.results = state.results.slice(0, i); state.log = state.log.slice(0, i);
+  document.getElementById('startBtn').classList.add('hidden');
+  document.getElementById('finishBtns').classList.add('hidden');
+  document.getElementById('countdown').classList.add('hidden');
+  document.getElementById('feedback').innerHTML = `${STEPS[i].name}から開始。あなた（${state.me}）は <span class="em">${colorOf(state.me) === 'far' ? '青線（ファー）' : '緑線（ニア）'}</span>。`;
+  state.stepIdx = i;
+  askStep();
+}
+document.getElementById('pips').addEventListener('click', e => {
+  const b = e.target.closest('.pip'); if (b) jumpTo(+b.dataset.step);
+});
+function renderMeta() {
+  const st = STEPS[state.stepIdx];
+  const t = state.phase === 'idle' ? '未開始' : state.phase === 'countdown' ? '準備中' : state.phase === 'finished' ? '通し練習 / 完了' : `通し練習 / ${state.stepIdx + 1}. ${st.name}`;
+  document.getElementById('metaText').textContent = t;
+  document.getElementById('setLabel').textContent = (state.phase === 'asking' || state.phase === 'answered') ? st.name.replace('（パイルピッチ）', '') : '';
+}
+
+/* ============================================================
+ * 描画：フィールド
+ * ============================================================ */
+function drawArena() {
+  const svg = document.getElementById('arena');
+  const live = state.prob && state.phase !== 'idle' && state.phase !== 'countdown';
+  const revealed = state.phase === 'answered' || state.phase === 'finished';
+  const id = STEPS[state.stepIdx].id;
+  let s = `<defs><radialGradient id="floor" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1a2240"/><stop offset="100%" stop-color="#0f1530"/></radialGradient>
+    <clipPath id="arenaClip"><circle cx="300" cy="300" r="${R}"/></clipPath>
+    <marker id="ahcw" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#ff8a1f"/></marker>
+    <marker id="ahccw" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#22b0ff"/></marker>
+    <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for (let i = 1; i < 12; i++) { const v = i * 50; s += `<line x1="${v}" y1="0" x2="${v}" y2="600" stroke="rgba(255,255,255,.035)"/><line x1="0" y1="${v}" x2="600" y2="${v}" stroke="rgba(255,255,255,.035)"/>`; }
+  s += `<circle cx="${C}" cy="${C}" r="${R}" fill="url(#floor)" stroke="rgba(185,197,255,.55)" stroke-width="2"/>`;
+  for (let k = 1; k <= 6; k++) s += `<circle cx="${C}" cy="${C}" r="${R * k / 7}" fill="none" stroke="rgba(185,197,255,${k === 2 || k === 6 ? .16 : .08})" stroke-dasharray="6 8"/>`;
+  // 外周：8方向にY字（三つ又）、そのあいだに8個ずつ目盛り（5°刻み）
+  const P = (deg, r) => [C + r * Math.cos(deg * Math.PI / 180), C + r * Math.sin(deg * Math.PI / 180)];
+  for (let i = 0; i < 72; i++) {
+    const a = i * 5 - 90;
+    if (i % 9 === 0) {
+      const [sx, sy] = P(a, R + 1), [mx, my] = P(a, R + 8), [lx, ly] = P(a - 2.6, R + 15), [rx, ry] = P(a + 2.6, R + 15);
+      s += `<path d="M${sx} ${sy}L${mx} ${my}M${mx} ${my}L${lx} ${ly}M${mx} ${my}L${rx} ${ry}" stroke="#e3ead0" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+    } else {
+      const [x1, y1] = P(a, R + 2), [x2, y2] = P(a, R + 8);
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d6e0c0" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>`;
+    }
+  }
+  DIRS.forEach(dir => {
+    const t = DIR_ANGLE[dir] * Math.PI / 180, x = C + R * .71 * Math.cos(t), y = C + R * .71 * Math.sin(t);
+    s += `<text x="${x}" y="${y + 11}" text-anchor="middle" font-size="32" font-weight="900" fill="${DIR_COLOR[dir]}" opacity=".9">${dir}</text>`;
+  });
+  NUMS.forEach(([n, a, col]) => {
+    const t = a * Math.PI / 180, x = C + R * .71 * Math.cos(t), y = C + R * .71 * Math.sin(t);
+    s += `<rect x="${x - 15}" y="${y - 15}" width="30" height="30" rx="4" fill="rgba(7,10,20,.5)" stroke="${col}" stroke-width="2.5" opacity=".9"/><text x="${x}" y="${y + 8}" text-anchor="middle" font-size="22" font-weight="900" fill="${col}">${n}</text>`;
+  });
+
+  if (live) {
+    // 虫オメガの薙ぎ払い
+    if (id === 'hello' && revealed) {
+      // 虫の半面焼き：虫のところは中央線、F側は安置側にずれて線がななめ
+      const sg = state.prob.safe === 'S' ? 1 : -1, by_ = x => sg * STRAT.swivel.y0 * (x + STRAT.swivel.k);
+      const pts = [{ x: -1.3, y: by_(-1.3) }, { x: 1.3, y: by_(1.3) }, { x: 1.3, y: -sg * 1.3 }, { x: -1.3, y: -sg * 1.3 }].map(p => px(p).join(',')).join(' ');
+      s += `<polygon points="${pts}" fill="rgba(255,80,80,.34)" stroke="rgba(255,120,120,.9)" stroke-width="3" clip-path="url(#arenaClip)" pointer-events="none"/>`;
+      const [tx, ty] = px({ x: -.1, y: -sg * .6 });
+
+    }
+    // ファイナルの検知：③の答え合わせから④まで。P3検知式の練習ページと同じ青い画面と線
+    if (id === 'stack' || (id === 'arm' && revealed)) {
+      const u = state.prob.finalMon === 'N' ? -1 : 1;
+      s += monPattern(C, C, worldAngle(0, u), true);    // 境目＝虫とFを結ぶ線、当たる側にディスプレイ
+      const [lx, ly] = px({ x: .3, y: u * .5 });
+
+    }
+    if (id === 'stack' && revealed) {      // 検知持ちのモニター範囲（ファイナルと逆の半面）
+      const kn = state.prob.kenchi, kp = answerOf(kn, 'stack');
+      const sgn = state.prob.finalMon === 'N' ? 1.2 : -1.2;
+      const ky = kn === bashTarget() ? kp.y : kp.y;
+      const pts = [{ x: -1.2, y: ky }, { x: 1.2, y: ky }, { x: 1.2, y: sgn }, { x: -1.2, y: sgn }].map(p => px(p).join(',')).join(' ');
+      s += `<polygon points="${pts}" fill="rgba(255,155,84,.12)" stroke="rgba(255,155,84,.55)" stroke-width="2" stroke-dasharray="8 6" clip-path="url(#arenaClip)" pointer-events="none"/>`;
+      const [lx, ly] = px({ x: -.5, y: (ky + sgn * .7) / 2 });
+
+    }
+    // ①線：8人の立ち位置を選択肢として灰色の丸で表示（回答前のみ）
+    if (id === 'tether' && state.phase === 'asking') {
+      ['F2', 'F1', 'N2', 'N1'].forEach(k => ['N', 'S'].forEach(rw => {
+        const [x, y] = px({ x: STRAT.col[k], y: rw === 'N' ? -STRAT.rowY[k] : STRAT.rowY[k] });
+        s += `<circle cx="${x}" cy="${y}" r="17" fill="rgba(170,180,205,.18)" stroke="rgba(200,208,230,.75)" stroke-width="2" stroke-dasharray="5 4" pointer-events="none"/>`;
+      }));
+    }
+    // オメガM（中央：バッシュ・パイルピッチ）
+    if (id === 'arm' || id === 'stack') {
+      s += `<circle cx="${C}" cy="${C}" r="24" fill="#1e2a48" stroke="#8fb1ff" stroke-width="2.5" pointer-events="none"/><text x="${C}" y="${C + 7}" text-anchor="middle" font-size="19" font-weight="900" fill="#e6eeff" pointer-events="none">M</text>`;
+    }
+    // ボス
+    const [bx, by] = px({ x: -1.12, y: 0 }), [fx, fy] = px({ x: 1.12, y: 0 }), [ex, ey] = px({ x: 0, y: -1.12 });
+    s += `<circle cx="${bx}" cy="${by}" r="24" fill="#24361a" stroke="#b9e27a" stroke-width="2.5"/><text x="${bx}" y="${by + 7}" text-anchor="middle" font-size="19" font-weight="900" fill="#e8ffd0">虫</text>`;
+    s += `<circle cx="${fx}" cy="${fy}" r="24" fill="#2a1a40" stroke="#c9a8ff" stroke-width="2.5"/><text x="${fx}" y="${fy + 7}" text-anchor="middle" font-size="19" font-weight="900" fill="#f1e6ff">F</text>`;
+    s += `<circle cx="${ex}" cy="${ey}" r="24" fill="#3a1218" stroke="#ff8a8a" stroke-width="2.5"/><text x="${ex}" y="${ey + 7}" text-anchor="middle" font-size="19" font-weight="900" fill="#ffe6e6">目</text>`;
+    // ⑤ 虫の検知：半面焼きが来る側（虫の左右どちらか）にディスプレイ
+    if (id === 'hello') {
+      const sg = state.prob.safe === 'S' ? 1 : -1;
+      { const [mx, my] = px({ x: -0.9, y: 0 }); s += monPattern(mx, my, worldAngle(0, -sg), false, 1.7); }
+      const [tx, ty] = px({ x: -0.72, y: -sg * .42 });
+
+    }
+    // アーム
+    if (id === 'arm' || id === 'stack') {
+      ['F2', 'N2', 'N1'].forEach(k => ['N', 'S'].forEach(rw => {
+        const [x, y] = px(polar(STRAT.armB[k][rw], 1.0));
+        const cw = state.prob.armSpin[k + rw] === 'cw';
+        // 回転の向き：4本の円弧の矢印で一回り大きい円（時計回り＝オレンジ／反時計回り＝青）
+        const col = cw ? '#ff8a1f' : '#22b0ff', rr = 27, D2R = Math.PI / 180;
+        const P2 = d => [x + rr * Math.cos(d * D2R), y + rr * Math.sin(d * D2R)];
+        let g = '';
+        for (let i = 0; i < 4; i++) {
+          const a0 = i * 90 + 12, a1 = a0 + 62;                 // 画面上で角度が増える＝時計回り
+          const [from, to] = cw ? [a0, a1] : [a1, a0];
+          const p0 = P2(from), p1 = P2(to);
+          g += `<path d="M${p0[0]} ${p0[1]} A${rr} ${rr} 0 0 ${cw ? 1 : 0} ${p1[0]} ${p1[1]}" fill="none" stroke="${col}" stroke-width="6" marker-end="url(#ah${cw ? 'cw' : 'ccw'})"/>`;
+        }
+        s += `<g pointer-events="none">${g}<rect x="${x - 9}" y="${y - 9}" width="18" height="18" fill="#3a4466" stroke="#cfd8ff" stroke-width="2" transform="rotate(45 ${x} ${y})"/></g>`;
+      }));
+    }
+    // メンバー位置：回答前は前のステップの位置、回答後はこのステップの位置
+    const posId = revealed ? id : (state.stepIdx > 0 ? STEPS[state.stepIdx - 1].id : null);
+    // 回答後は前の位置から今の位置へ動かす（ロケパンのファーは2段階）
+    const prevId = state.stepIdx > 0 ? STEPS[state.stepIdx - 1].id : null;
+    const animT = revealed && state.anim && prevId ? Math.min(1, (performance.now() - state.anim) / 1100) : 1;
+    const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const P = r => {
+      const to = answerOf(r, posId);
+      if (animT >= 1) return to;
+      const from = answerOf(r, prevId), k = pairOf(r);
+      return lerp(from, to, ease(animT));
+    };
+    const posStep = revealed ? state.stepIdx : state.stepIdx - 1;
+    if (posId) {
+      const who = state.showOthers ? ROLES : [state.me];
+      // 線
+      if (posStep <= SI('stack')) {
+        ['F2', 'F1', 'N2', 'N1'].forEach(k => {
+          if ((k === 'F1' && posStep >= SI('punch')) || (k === 'F2' && posStep >= SI('arm'))) return;
+          const mem = ROLES.filter(r => pairOf(r) === k);
+          if (!state.showOthers && !mem.includes(state.me)) return;
+          const [x1, y1] = px(P(mem[0])), [x2, y2] = px(P(mem[1]));
+          const ln = `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="4" pointer-events="none"`;
+          if (k[0] === 'F') s += `<line ${ln} stroke="#4a9dff" opacity=".9"/>`;                              // ファー：青い直線
+          else s += `<line ${ln} stroke="#ff5a5a" stroke-dasharray="9 9" opacity=".95"/><line ${ln} stroke="#4be07a" stroke-dasharray="9 9" stroke-dashoffset="9" opacity=".95"/>`;   // ニア：赤と緑の交互の点線
+        });
+      }
+      // 検知持ち：キャラにも検知（ファイナルと逆の半面へ向ける）
+      if (kenchiVisible() && state.phase !== 'finished' && (state.showOthers || state.prob.kenchi === state.me)) {
+        const [kx, ky] = px(P(state.prob.kenchi));
+        s += monPattern(kx, ky, worldAngle(0, state.prob.finalMon === 'N' ? 1 : -1), false);
+      }
+      who.forEach(r => {
+        if (r === state.me && !revealed && posStep < 0) return;
+        const [x, y] = px(P(r));
+        const me = r === state.me;
+        s += `<g pointer-events="none" ${me && revealed ? 'filter="url(#glow)"' : ''}><circle cx="${x}" cy="${y}" r="15" fill="${me ? '#3457d5' : (colorOf(r) === 'far' ? '#1d3d6b' : '#1b4a2e')}" stroke="${kenchiVisible() && r === state.prob.kenchi ? '#c77dff' : me ? '#56d7ff' : (colorOf(r) === 'far' ? '#5aa9ff' : '#5be37d')}" stroke-width="${kenchiVisible() && r === state.prob.kenchi ? 4 : me ? 3 : 2}"/>
+          <text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">${r}</text>`;
+        if ((state.stepIdx === SI('adjust') || state.stepIdx === SI('punch')) && state.phase !== 'finished') s += `<rect x="${x + 17}" y="${y - 7}" width="14" height="14" rx="3" fill="${fistOf(r) === 'b' ? '#5aa9ff' : '#ffd166'}" stroke="#0a0d1a" stroke-width="2"/>`;   // ロケパンの色（頭上の代わりに横に表示）
+        if (kenchiVisible() && state.phase !== 'finished' && r === bashTarget()) s += `<text x="${x}" y="${y - 21}" text-anchor="middle" font-size="12" font-weight="900" fill="#ffb0b0" stroke="#000" stroke-width="3" paint-order="stroke">バッシュ</text>`;
+        if (posStep === SI('hello') && state.prob.hello[r]) s += `<text x="${x}" y="${y - 21}" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd166" stroke="#000" stroke-width="3" paint-order="stroke">${state.prob.hello[r] === 'near' ? 'ハロニア' : 'ハロファー'}</text>`;
+        s += `</g>`;
+      });
+    }
+    // 検知の向きの選択：選んだ位置の左右に矢印
+    if (state.phase === 'asking' && state.kAwait) {
+      const [cx, cy] = px(state.kAwait.loc);
+      s += `<circle cx="${cx}" cy="${cy}" r="15" fill="#3457d5" stroke="#c77dff" stroke-width="4" pointer-events="none"/><text x="${cx}" y="${cy + 4.5}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff" pointer-events="none">${state.me}</text>`;
+      ['N', 'S'].forEach(d => {
+        const a = worldAngle(0, d === 'N' ? -1 : 1), t = a * Math.PI / 180;
+        const ax = cx + Math.cos(t) * 50, ay = cy + Math.sin(t) * 50;
+        s += `<g data-kdir="${d}" style="cursor:pointer"><circle cx="${ax}" cy="${ay}" r="22" fill="rgba(86,215,255,.18)" stroke="#9fe7ff" stroke-width="2.5"/>
+          <path d="M-9 -10L12 0L-9 10Z" fill="#dff6ff" transform="translate(${ax},${ay}) rotate(${a})"/></g>`;
+      });
+    }
+    // 回答後：正解の範囲と×
+    if (revealed && state.phase === 'answered') {
+      const [x, y] = px(answerOf(state.me, id));
+      const ok = state.results[state.stepIdx];
+      s += `<circle cx="${x}" cy="${y}" r="${STRAT.tol * R}" fill="rgba(86,215,255,.08)" stroke="${ok ? '#5be37d' : '#ffd166'}" stroke-width="2.5" stroke-dasharray="6 5" pointer-events="none"/>`;
+      if (state.clickXY && !ok) {
+        const [cx, cy] = state.clickXY;
+        s += `<g pointer-events="none" stroke="#ff6969" stroke-width="6" stroke-linecap="round"><line x1="${cx - 13}" y1="${cy - 13}" x2="${cx + 13}" y2="${cy + 13}"/><line x1="${cx + 13}" y1="${cy - 13}" x2="${cx - 13}" y2="${cy + 13}"/></g>`;
+      }
+    }
+  }
+  svg.innerHTML = s;
+}
+
+/* ============================================================
+ * 進行
+ * ============================================================ */
+function renderAll() { renderParty(); renderPips(); drawArena(); renderScore(); renderMeta(); updateNav(); }
+const INTRO = 'スタートを押すと、線・ロケパン・ハロワがランダムに付きます。6か所の立ち位置を順にマップでクリックして答えてください。';
+function setMe(role) {
+  state.me = role;
+  document.getElementById('roleSelect').value = role;
+  if (['asking', 'answered', 'countdown'].includes(state.phase)) resetToIdle();
+  renderAll();
+}
+function resetToIdle() {
+  hideFlash(); cancelAnimationFrame(state.raf); clearTimeout(state.autoTimer);
+  Object.assign(state, { paused: false, phase: 'idle', prob: null, slotOf: null, stepIdx: 0, results: [], log: [] });
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('startBtn').classList.remove('hidden');
+  document.getElementById('finishBtns').classList.add('hidden');
+  document.getElementById('countdown').classList.add('hidden');
+  document.getElementById('timerFill').style.transform = 'scaleX(1)';
+  document.getElementById('feedback').textContent = INTRO;
+  document.getElementById('question').textContent = '';
+}
+
+/* mode: 'new' 新しい問題 / 'same' 同じ問題を最初から / 'prev' 前の問題 */
+function start(mode = 'new', keepHtml = '') {
+  hideFlash(); clearTimeout(state.autoTimer); cancelAnimationFrame(state.raf);
+  state.paused = false;
+  if (mode === 'new' || state.histIdx < 0) { state.history.push(genProblem()); state.histIdx = state.history.length - 1; }
+  else if (mode === 'prev') state.histIdx = Math.max(0, state.histIdx - 1);
+  state.prob = state.history[state.histIdx];
+  state.slotOf = { ...state.prob.slotOf };
+  state.results = []; state.log = []; state.stepIdx = 0; state.idleFlip = false;
+  document.getElementById('startBtn').classList.add('hidden');
+  document.getElementById('finishBtns').classList.add('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+  const c = colorOf(state.me);
+  document.getElementById('feedback').innerHTML = keepHtml + `${keepHtml ? '<br><b>次の問題</b>：' : ''}あなた（${state.me}）は <span class="em">${c === 'far' ? '青線（ファー）' : '緑線（ニア）'}</span>。`;
+  state.phase = 'countdown';
+  renderAll();
+  countdown(3, () => askStep());
+}
+function countdown(n, done) {
+  const el = document.getElementById('countdown');
+  state.cdN = n; state.cdDone = done;
+  el.classList.remove('hidden'); el.textContent = n;
+  if (n === 0) { el.classList.add('hidden'); done(); return; }
+  if (state.paused) return;
+  state.autoTimer = setTimeout(() => countdown(n - 1, done), 700);
+}
+function askStep() {
+  hideFlash();
+  state.phase = 'asking'; state.clickXY = null; state.kAwait = null;
+  state.startedAt = performance.now();
+  document.getElementById('overlay').classList.add('hidden');
+  const st = STEPS[state.stepIdx];
+  let q = `${state.stepIdx + 1}. ${st.q}${st.id === 'hello' ? `（${spreadName()}）` : ''}`;
+  if (st.id === 'hello' && state.prob.hello[state.me]) q += `（あなたは${state.prob.hello[state.me] === 'near' ? 'ハロニア' : 'ハロファー'}）`;
+  if (st.id === 'stack') {
+    const t = [];
+    if (state.me === bashTarget()) t.push('あなたにバッシュ');
+    if (state.me === state.prob.kenchi) t.push('あなたに検知');
+    if (t.length) q += `（${t.join('・')}）`;
+  }
+  document.getElementById('question').textContent = q;
+  renderAll();
+  startTimer();
+}
+function startTimer() {
+  cancelAnimationFrame(state.raf);
+  const fill = document.getElementById('timerFill');
+  if (!state.limit) { fill.style.transform = 'scaleX(1)'; return; }
+  const tick = () => {
+    const left = 1 - (performance.now() - state.startedAt) / (state.limit * 1000);
+    fill.style.transform = `scaleX(${Math.max(0, left)})`;
+    if (left <= 0) { if (state.phase === 'asking') answer_(null); return; }
+    if (state.phase !== 'asking' && state.phase !== 'answered') return;
+    state.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function onArenaClick(e) {
+  if (state.phase !== 'asking' || state.paused) return;
+  const svg = document.getElementById('arena');
+  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const sp = p.matrixTransform(svg.getScreenCTM().inverse());
+  const arrow = e.target.closest('[data-kdir]');
+  if (arrow && state.kAwait) { answer_(state.kAwait.loc, arrow.dataset.kdir); return; }
+  state.clickXY = [sp.x, sp.y];
+  const loc = toLocal({ x: (sp.x - C) / R, y: (sp.y - C) / R });
+  // 検知持ちの頭割り：位置を選んだら、左右の矢印で検知の向きを選ぶ（位置は選び直しOK）
+  if (STEPS[state.stepIdx].id === 'stack' && state.me === state.prob.kenchi) {
+    state.kAwait = { loc };
+    document.getElementById('question').textContent = `${state.stepIdx + 1}. 検知の向きを矢印で選ぶ（位置はクリックで選び直せる）`;
+    drawArena(); return;
+  }
+  answer_(loc);
+}
+function answer_(loc, kdir) {
+  if (state.phase !== 'asking' || state.paused) return;
+  const st = STEPS[state.stepIdx];
+  state.kAwait = null;
+  // 検知の向き：ファイナルの検知と逆の半面へ
+  const needDir = st.id === 'stack' && state.me === state.prob.kenchi;
+  const corDir = state.prob.finalMon === 'N' ? 'S' : 'N';
+  const dirOk = !needDir || kdir === corDir;
+  // 線の位置は早い者勝ち：自分の色の4か所のうち一番近い場所を取る（いた人と入れ替え）
+  if (st.id === 'tether' && loc) {
+    const mine = colorOf(state.me) === 'far' ? ['F2', 'F1'] : ['N2', 'N1'];
+    let best = null, bd = 9;
+    mine.forEach(k => ['N', 'S'].forEach(rw => {
+      const d = Math.hypot(loc.x - STRAT.col[k], loc.y - (rw === 'N' ? -1 : 1) * STRAT.rowY[k]);
+      if (d < bd) { bd = d; best = k + rw; }
+    }));
+    const other = whoAt(best);
+    if (other !== state.me) { state.slotOf[other] = state.slotOf[state.me]; state.slotOf[state.me] = best; }
+  }
+  // 散開の元ファー（ハロニア誘導）2人は、誘導1・誘導2のどちらに立っても正解：近い方を自分の正解にする
+  if (st.id === 'hello' && loc && colorOf(state.me) === 'far' && !state.prob.hello[state.me]) {
+    const d = () => { const c = answerOf(state.me, 'hello'); return Math.hypot(loc.x - c.x, loc.y - c.y); };
+    state.idleFlip = false; const d0 = d();
+    state.idleFlip = true; const d1 = d();
+    state.idleFlip = d1 < d0;
+  }
+  const cor = answerOf(state.me, st.id);
+  // その場で待機が正解のとき（前のステップと同じ位置）は、操作なし（時間切れ）でも正解
+  const prevId = state.stepIdx > 0 ? STEPS[state.stepIdx - 1].id : null;
+  const stayOk = !loc && !needDir && prevId && (() => { const pv = answerOf(state.me, prevId); return Math.hypot(pv.x - cor.x, pv.y - cor.y) < 0.02; })();
+  const posOk = stayOk || (!!loc && Math.hypot(loc.x - cor.x, loc.y - cor.y) <= STRAT.tol);
+  const ok = posOk && dirOk;
+  const ms = Math.round(performance.now() - state.startedAt);
+  state.phase = 'answered';
+  state.anim = performance.now();
+  const animLoop = () => { if (state.phase !== 'answered' || performance.now() - state.anim > 1150) { if (state.phase === 'answered') drawArena(); return; } drawArena(); requestAnimationFrame(animLoop); };
+  requestAnimationFrame(animLoop);
+  state.total += 1;
+  if (ok) { state.correct += 1; state.streak += 1; } else state.streak = 0;
+  state.results[state.stepIdx] = ok;
+  state.log[state.stepIdx] = { name: st.name, ok, timeout: !loc && !stayOk };
+  flash(ok, !loc && !stayOk);
+  const head = stayOk ? '<span class="ok">正解（その場で待機）</span>' : !loc ? '<span class="ng">時間切れ</span>' : `<span class="${ok ? 'ok' : 'ng'}">${ok ? '正解' : 'ちがう'}</span>（${(ms / 1000).toFixed(2)}秒）`;
+  const dirLine = needDir && loc ? `<br>立ち位置：<span class="${posOk ? 'ok' : 'ng'}">${posOk ? '〇' : '×'}</span>　検知の向き：<span class="${dirOk ? 'ok' : 'ng'}">${dirOk ? '〇' : '×'}</span>（ファイナルの検知と逆の半面へ向ける）` : '';
+  document.getElementById('feedback').innerHTML = `${head}${dirLine}<br>${explain(st.id)}`;
+  renderAll();
+  scheduleAuto(700);
+}
+function scheduleAuto(minDelay) {
+  clearTimeout(state.autoTimer);
+  if (state.phase !== 'answered') return;
+  // 最後のステップは答え合わせをしっかり見られるよう、次の問題までの間を長めにとる
+  const last = state.stepIdx === STEPS.length - 1;
+  const min = last ? 3000 : Math.max(minDelay, 1200);
+  const delay = state.limit ? Math.max(state.startedAt + state.limit * 1000 - performance.now(), min) : (last ? 3000 : 1400);
+  state.autoTimer = setTimeout(next, delay);
+}
+function next() {
+  if (state.paused) return;
+  if (state.phase === 'countdown') { clearTimeout(state.autoTimer); document.getElementById('countdown').classList.add('hidden'); askStep(); return; }
+  clearTimeout(state.autoTimer);
+  if (state.phase !== 'answered') return;
+  if (state.stepIdx === STEPS.length - 1) { finishProblem(); return; }
+  state.stepIdx += 1; askStep();
+}
+function finishProblem() {
+  clearTimeout(state.autoTimer); cancelAnimationFrame(state.raf); hideFlash();
+  state.phase = 'finished';
+  document.getElementById('question').textContent = '';
+  const answered = state.results.filter(x => x !== undefined).length;
+  const c = state.results.filter(Boolean).length;
+  const logHtml = state.log.map((l, i) => !l ? '' : `${i + 1}. ${l.name}：<span class="${l.ok ? 'ok' : 'ng'}">${l.ok ? '〇' : '×'}</span>${l.timeout ? '（時間切れ）' : ''}`).join('　');
+  const summary = `<span class="result">${c} / ${answered}</span>　${c === answered ? (answered === STEPS.length ? '完走！' : 'ノーミス！') : '×の場所を確認しよう。'}<br>${logHtml.replace(/^(　)+/, '')}`;
+  if (state.continuous) { start('new', summary + '<hr style="border:0;border-top:1px solid var(--line);margin:6px 0">'); return; }
+  document.getElementById('feedback').innerHTML = summary;
+  document.getElementById('overlay').classList.remove('hidden');
+  document.getElementById('startBtn').classList.add('hidden');
+  document.getElementById('finishBtns').classList.remove('hidden');
+  renderAll();
+}
+function setPaused(p) {
+  if (p === state.paused) return;
+  if (p) {
+    if (!['asking', 'answered', 'countdown'].includes(state.phase)) return;
+    state.paused = true; state.pausedAt = performance.now();
+    cancelAnimationFrame(state.raf); clearTimeout(state.autoTimer);
+  } else {
+    state.paused = false;
+    state.startedAt += performance.now() - state.pausedAt;
+    if (state.phase === 'asking' || state.phase === 'answered') startTimer();
+    if (state.phase === 'answered') scheduleAuto(400);
+    if (state.phase === 'countdown') countdown(state.cdN, state.cdDone);
+  }
+  updateNav();
+}
+function updateNav() {
+  const pb = document.getElementById('pauseBtn');
+  const active = ['asking', 'answered', 'countdown'].includes(state.phase);
+  if (!active && state.paused) state.paused = false;
+  pb.disabled = !active;
+  pb.textContent = state.paused ? '再開' : '一時停止';
+  pb.classList.toggle('paused', state.paused);
+  document.getElementById('pausedBadge').classList.toggle('hidden', !state.paused);
+  document.getElementById('restartBtn').disabled = state.histIdx < 0;
+  document.getElementById('prevBtn').disabled = state.histIdx <= 0;
+  document.getElementById('nextBtn').disabled = !(state.phase === 'answered' || state.phase === 'countdown') || state.paused;
+}
+function flash(ok, timeout) {
+  const el = document.getElementById('flash');
+  el.className = 'flash show ' + (ok ? 'ok' : 'ng');
+  el.firstElementChild.textContent = ok ? '〇 正解' : (timeout ? '× 時間切れ' : '× 不正解');
+}
+function hideFlash() { document.getElementById('flash').className = 'flash'; }
+
+/* ============================================================
+ * イベント
+ * ============================================================ */
+const roleSelect = document.getElementById('roleSelect');
+roleSelect.innerHTML = ROLES.map(r => `<option value="${r}">${r}</option>`).join('');
+roleSelect.addEventListener('change', () => setMe(roleSelect.value));
+document.getElementById('strategySelect').addEventListener('change', () => { renderAll(); });
+document.getElementById('limitSelect').addEventListener('change', e => { state.limit = +e.target.value; });
+document.getElementById('continuous').addEventListener('change', e => { state.continuous = e.target.checked; });
+document.getElementById('arena').addEventListener('click', onArenaClick);
+document.getElementById('startBtn').addEventListener('click', () => start('new'));
+document.getElementById('retryBtn').addEventListener('click', () => start('same'));
+document.getElementById('nextProblemBtn').addEventListener('click', () => start('new'));
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('pauseBtn').addEventListener('click', () => setPaused(!state.paused));
+document.getElementById('restartBtn').addEventListener('click', () => start('same'));
+document.getElementById('prevBtn').addEventListener('click', () => start('prev'));
+document.getElementById('newBtn').addEventListener('click', () => start('new'));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('select,input,textarea')) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (state.phase === 'answered' || state.phase === 'countdown') next();
+    else if (state.phase === 'idle' || state.phase === 'finished') start('new');
+  }
+  if (e.key === ' ') { e.preventDefault(); setPaused(!state.paused); }
+});
+
+/* パーティ列の追従位置（固定ヘッダーの高さ分ずらす） */
+function updateStickyTop() {
+  const h = document.querySelector('header').getBoundingClientRect().height;
+  document.documentElement.style.setProperty('--stickyTop', Math.round(h + 10) + 'px');
+}
+window.addEventListener('resize', updateStickyTop);
+updateStickyTop();
+
+/* 初期化 */
+resetToIdle();
+renderAll();
+</script>
+  <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "69e65a6b5ec64e5bb4b6a6c1c07c4667"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
